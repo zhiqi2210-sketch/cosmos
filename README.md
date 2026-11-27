@@ -6,6 +6,15 @@
 
 **🌐 在线体验：<https://zhiqi2210-sketch.github.io/cosmos/>** —— 无需安装、无需登录，打开即用（计算全部在本地浏览器完成）。
 
+本仓库是一个**模型对照作品集**：同一份需求文档、同一套验收标准，由两个模型各自独立实现。
+
+| 版本 | 入口 | 单文件体积 | 物理自检 |
+| --- | --- | --- | --- |
+| GLM-5.4 | <https://zhiqi2210-sketch.github.io/cosmos/glm-5.4/> | 1,614,895 B | 11 项全通过 |
+| Kimi K3.1 Pro | <https://zhiqi2210-sketch.github.io/cosmos/kimi-k3.1-pro/> | 1,531,692 B | 10 项全通过 |
+
+两者差异见 [docs/COMPARISON.md](docs/COMPARISON.md)。
+
 ---
 
 ## 一分钟上手
@@ -78,6 +87,9 @@ npm run typecheck  # TypeScript 严格类型检查
 
 ```
 cosmos/
+├── index.html             # 对比首页：两个模型版本的入口
+├── glm-5.4/               # GLM-5.4 版单文件产物（index.html + 预览图）
+├── kimi-k3.1-pro/         # Kimi K3.1 Pro 版单文件产物 + 该版本独立源码与文档
 ├── src/
 │   ├── physics/          # 物理内核：不依赖 React / Three.js，可独立测试
 │   │   ├── constants.ts      # G、AU、M☉、R☉、c、单位换算
