@@ -4,6 +4,8 @@
 
 > 版本 v1.0 · React 19 + TypeScript + Three.js（React Three Fiber）+ Zustand + Chart.js
 
+**🌐 在线体验：<https://zhiqi2210-sketch.github.io/cosmos/>** —— 无需安装、无需登录，打开即用（计算全部在本地浏览器完成）。
+
 ---
 
 ## 一分钟上手
@@ -100,6 +102,20 @@ cosmos/
 ├── HANDOFF.md             # 交接说明（供后续开发/AI 读取）
 └── dist/                  # 生产构建
 ```
+
+---
+
+## 部署（GitHub Pages）
+
+线上站点由仓库根目录的 `index.html` 直接提供——它是把 CSS 与 JS 全部内联的单文件产物，不含任何 `/assets/` 绝对路径，所以放在仓库任意子路径下都能正确渲染。修改源码后更新线上：
+
+```powershell
+pwsh scripts/build-single-file.ps1     # 重新构建单文件，产出 COSMOS.html
+Copy-Item COSMOS.html index.html -Force # 覆盖 Pages 入口
+git add index.html; git commit -m "chore: rebuild single-file bundle"; git push
+```
+
+Pages 约 1–2 分钟后自动重建。仓库设置 → Pages → Source 为 `Deploy from a branch`，分支 `main`、目录 `/ (root)`。
 
 ---
 
