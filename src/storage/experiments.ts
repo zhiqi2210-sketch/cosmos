@@ -1,6 +1,6 @@
 import { experimentDB } from './db'
 import { useStore } from '../store/useStore'
-import { controller, normalizeParams, DEFAULT_PARAMS } from '../store/controller'
+import { controller, normalizeParams } from '../store/controller'
 import { cloneBodies, newId } from '../physics/body'
 import { downloadJson } from '../utils/download'
 import type { Body, BodyType, CollisionMode, ExperimentRecord, GravityModel, IntegratorType, Mode } from '../types'
@@ -210,4 +210,4 @@ export async function importExperimentFile(file: File): Promise<ExperimentRecord
   }
 }
 
-/* 保留 DEFAULT_PARAMS 的引用以便旧版导入代码搜索到参数位置 */
+/* 实验记录格式说明见 docs/ARCHITECTURE.md 存储层 */

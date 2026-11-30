@@ -1,6 +1,6 @@
 # COSMOS v2 架构说明
 
-> 本文按 v2 源码（`src/`、`app.html`、`vite.config.ts`、`scripts/build-single-file.ps1`）整理。v1 文档中的三积分器、1200 步/帧、HTML 标签等描述已不适用。
+> 本文按 2.0 源码（`src/`、`app.html`、`vite.config.ts`、`scripts/build-single-file.ps1`）整理。
 
 ## 1. 四层结构
 
@@ -59,7 +59,7 @@ rAF（PhysicsLoop）
 
 ## 6. 标签为什么从 HTML 换成 Sprite
 
-v1 的 GLM 版本使用 drei 的 `<Html>`：每个标签一个独立 DOM 根，70+ 天体时既有逐帧 CSS transform 与 React 更新开销，也在 React 19 下触发 “Attempted to synchronously unmount a root” 的卸载顺序警告。v2 统一改为 `src/scenes/LabelSprite.tsx` 的 Canvas 2D 生成名称纹理 + `THREE.Sprite`：标签始终留在 WebGL 管线内，`sizeAttenuation=false`、`depthTest=false`、`renderOrder=20`，不参与 DOM 布局；纹理在组件卸载时 `dispose()`。贴图内容包含背板、颜色圆点、名称与类型，选中态描边加粗。
+早期的标签实现使用 drei 的 `<Html>`：每个标签一个独立 DOM 根，70+ 天体时既有逐帧 CSS transform 与 React 更新开销，也在 React 19 下触发 “Attempted to synchronously unmount a root” 的卸载顺序警告。2.0 统一改为 `src/scenes/LabelSprite.tsx` 的 Canvas 2D 生成名称纹理 + `THREE.Sprite`：标签始终留在 WebGL 管线内，`sizeAttenuation=false`、`depthTest=false`、`renderOrder=20`，不参与 DOM 布局；纹理在组件卸载时 `dispose()`。贴图内容包含背板、颜色圆点、名称与类型，选中态描边加粗。
 
 ## 7. 构建与部署入口
 
@@ -98,16 +98,16 @@ scripts/build-single-file.ps1:
 - UI 快照 10 Hz、图表约 3 Hz；`dpr=[1,2]`；`preserveDrawingBuffer` 仅用于 PNG 截图；不启用 StrictMode，避免 Canvas 与物理循环双挂载。
 - 无 Worker、无 GPU 计算：全部在主线程，靠每帧预算控制卡顿。
 
-## 10. 与 v1 的差异
+## 10. 2.0 的关键改动
 
-| 项目 | v1 | v2 |
+| 项目 | 旧实现 | 2.0 |
 | --- | --- | --- |
 | 入口 | 根 `index.html` 兼作源码/产物 | `app.html` 源码 + 脚本生成的根 `index.html` 单文件 |
 | 积分器 | 3 种 | 4 种（新增 RK4） |
 | 引力 | 仅 O(N²) | 新增 Barnes–Hut 八叉树（θ 可调） |
 | 步长 | 固定 Δt，满 1200 步丢累加器 | 自适应步长 + 12 ms 预算 + 4000 步上限 + 积压上限 |
 | 碰撞 | 合并 / 弹性（e 固定 1） | 关闭 / 合并 / 非弹性保留两体 / 弹性（e 可调）+ 判定阈值 |
-| 标签 | GLM 版 drei `<Html>` | Canvas 纹理 + Sprite |
+| 标签 | drei `<Html>` | Canvas 纹理 + Sprite |
 | 能量误差 | 相对 E₀，重建不留痕 | 基线审计（时刻、原因、手动重建） |
 | 结构同步 | 合并后 store 出现幽灵天体 | `structureVersion` + `syncStructures()` 显式同步 |
 | 检查器与预设 | 读数冻结、预设参数串味 | `uiTick` 10 Hz 重算；`loadPreset` 以 `DEFAULT_PARAMS` 为基准 |

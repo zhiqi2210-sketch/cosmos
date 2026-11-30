@@ -1,6 +1,6 @@
 # COSMOS v2 已知问题与限制
 
-> 只列 v2 当前仍存在的限制。v1 的若干缺陷已在 v2 修复，不在此列；修复记录见 `docs/MERGE.md`。优先级按对科学结论与可用性的影响排序。
+> 只列当前版本仍存在的限制。早期版本的若干缺陷已在 2.0 修复，不在此列；变更记录见 `docs/CHANGELOG.md`。优先级按对科学结论与可用性的影响排序。
 
 ## P0 · 会让结果“看起来对、其实不对”
 
@@ -93,4 +93,4 @@
 
 ---
 
-**相关文档**：模型与公式见 `docs/PHYSICS.md`，测试数据见 `docs/TEST_REPORT.md`，v1→v2 修复与取舍见 `docs/MERGE.md`。
+**相关文档**：模型与公式见 `docs/PHYSICS.md`，测试数据见 `docs/TEST_REPORT.md`，2.0 变更见 `docs/CHANGELOG.md`。

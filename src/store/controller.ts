@@ -20,7 +20,7 @@ export const DEFAULT_PARAMS: EngineParams = {
   sampleEvery: 20,
 }
 
-/** 兼容 v1 实验记录（缺少 v2 字段时补默认值） */
+/** 兼容旧版实验记录（缺少新字段时补默认值） */
 export function normalizeParams(input: Partial<EngineParams> | undefined): EngineParams {
   return { ...DEFAULT_PARAMS, ...(input ?? {}) }
 }

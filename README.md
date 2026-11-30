@@ -1,4 +1,4 @@
-# COSMOS v2 · 融合版 · 交互式天体物理实验室
+# COSMOS · 交互式天体物理实验室
 
 浏览器里的**真实 N 体引力模拟器**：没有预设动画、没有关键帧插值——每条轨迹、每次碰撞、每张能量曲线，都是数值积分器在实时求解牛顿引力方程。
 
@@ -6,27 +6,25 @@
 
 **🌐 在线体验：<https://zhiqi2210-sketch.github.io/cosmos/>**（无需安装、无需登录，计算全部在本地浏览器完成）
 
-![COSMOS v2 太阳系场景](docs/screenshots/01-太阳系.png)
-
-v2 把仓库里两个 v1 实现——**GLM-5.4** 与 **Kimi K3.1 Pro**——取长补短合并为一个工程，并新增了自适应步长、Barnes–Hut 八叉树、RK4、恢复系数与能量基线审计。合并决策见 [docs/MERGE.md](docs/MERGE.md)，v1 原貌保留在 [legacy/](legacy/)。
+![COSMOS 太阳系场景](docs/screenshots/01-太阳系.png)
 
 ---
 
-## v2 有什么
+## 功能
 
-| 能力 | 说明 | 来源 |
-| --- | --- | --- |
-| N 体引力 | 成对牛顿引力 + Plummer 软化，可选 **Barnes–Hut**（θ 可调，O(N log N)） | GLM + v2 |
-| 四种积分器 | Velocity Verlet / Leapfrog KDK / **RK4** / Semi-implicit Euler | GLM + v2 |
-| 自适应步长 | τ = √(d³/(G(m₁+m₂)))，实际 Δt 取 min(ΔT, η·τ)，界面实时显示 | v2 |
-| 碰撞模型 | 合并 / 完全非弹性（保留两体）/ 弹性（恢复系数 e∈[0,1]）/ 关闭，固定天体按无穷大质量处理 | GLM + Kimi |
-| 姿态编辑 | 检查器直接改位置、速度、质量、半径、颜色、固定与碰撞开关；提交即暂停并重建基线 | Kimi |
-| 失稳保护 | 非有限状态自动暂停、横幅提示、一键恢复初始状态 | Kimi |
-| 数据分析 | 能量/动量/角动量/误差/天体运动学四图，时间范围、实验对比、PNG、守恒量 CSV、逐体轨迹 CSV | GLM + Kimi |
-| 实验库 | IndexedDB（回退 localStorage），导入导出 JSON 带 schemaVersion 与逐字段校验，可覆盖保存/另存/复制/删除 | GLM + Kimi |
-| 预设与生成器 | 12 个预设（含 480 体小行星带、弹性碰撞对照）+ 双星/三体/碰撞参数化生成器 | GLM + v2 |
-| 视觉 | 程序化行星纹理、星云/银河、吸积盘、光子环、Bloom/Vignette/Noise、轨迹/密切轨道/矢量、PNG 截图 | GLM |
-| 视图 | 透视/俯视切换、世界坐标网格、系统质心标记、标签 Sprite 化（无 DOM 逐帧开销） | Kimi + v2 |
+| 能力 | 说明 |
+| --- | --- |
+| N 体引力 | 成对牛顿引力 + Plummer 软化；可选 **Barnes–Hut** 八叉树（θ 可调，O(N log N)） |
+| 四种积分器 | Velocity Verlet / Leapfrog KDK / **RK4** / Semi-implicit Euler |
+| 自适应步长 | τ = √(d³/(G(m₁+m₂)))，实际 Δt 取 min(ΔT, η·τ)，界面实时显示有效步长 |
+| 碰撞模型 | 合并 / 完全非弹性（保留两体）/ 弹性（恢复系数 e∈[0,1]）/ 关闭，固定天体按无穷大质量处理 |
+| 姿态编辑 | 检查器直接改位置、速度、质量、半径、颜色、固定与碰撞开关；提交即暂停并重建基线 |
+| 失稳保护 | 非有限状态自动暂停、横幅提示、一键恢复初始状态 |
+| 数据分析 | 能量/动量/角动量/误差/天体运动学四图，时间范围、实验对比、PNG、守恒量 CSV、逐体轨迹 CSV |
+| 实验库 | IndexedDB（回退 localStorage），导入导出 JSON 带 schemaVersion 与逐字段校验，可覆盖保存/另存/复制/删除 |
+| 预设与生成器 | 12 个预设（含 480 体小行星带、弹性碰撞对照）+ 双星/三体/碰撞参数化生成器 |
+| 视觉 | 程序化行星纹理、星云/银河、吸积盘、光子环、Bloom/Vignette/Noise、轨迹/密切轨道/矢量、PNG 截图 |
+| 视图 | 透视/俯视切换、世界坐标网格、系统质心标记、标签 Sprite 化（无 DOM 逐帧开销） |
 
 ---
 
@@ -119,10 +117,7 @@ cosmos/
 │   ├── build-single-file.ps1  # 单文件打包（写根 index.html）
 │   ├── qa.mjs                 # 17 项真实浏览器验收
 │   └── qa-edge.mjs            # 深链/快捷键/失稳/导入校验
-├── docs/                      # ARCHITECTURE / PHYSICS / TEST_REPORT / KNOWN_ISSUES / MERGE
-├── legacy/                    # v1 归档入口（GLM-5.4 / Kimi K3.1 Pro）
-├── glm-5.4/                   # v1 单文件产物（保留）
-└── kimi-k3.1-pro/             # v1 单文件产物 + 源码（保留）
+└── docs/                      # ARCHITECTURE / PHYSICS / TEST_REPORT / KNOWN_ISSUES / CHANGELOG
 ```
 
 ---
@@ -131,13 +126,11 @@ cosmos/
 
 | 文档 | 内容 |
 | --- | --- |
-| [docs/MERGE.md](docs/MERGE.md) | 两版如何取舍、修了哪些 v1 缺陷、新增了什么、验收结果 |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | v2.0 的能力变化与修复清单 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层、数据流、状态与性能、构建/发布入口 |
 | [docs/PHYSICS.md](docs/PHYSICS.md) | 公式、积分器、Barnes–Hut、自适应、碰撞、守恒量 |
 | [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 17 项自检实测值、构建与浏览器验收记录 |
 | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | 已知限制与后续优先级 |
-
-v1 两个版本的原始说明与截图在 [legacy/](legacy/) 与 `glm-5.4/`、`kimi-k3.1-pro/` 中保留。
 
 ---
 
@@ -145,7 +138,6 @@ v1 两个版本的原始说明与截图在 [legacy/](legacy/) 与 `glm-5.4/`、`
 
 - 页面来源：`main` 分支、`/ (root)`，入口是根 `index.html`。
 - 单文件产物没有任何 `/assets/` 绝对路径，放在任意子路径下都能渲染。
-- v1 的两个版本仍在 `/glm-5.4/` 与 `/kimi-k3.1-pro/` 可直接访问。
 
 ## 技术说明（一句话版）
 

@@ -2,7 +2,7 @@
   "name": "cosmos-lab",
   "private": true,
   "version": "2.0.0",
-  "description": "COSMOS v2 — 融合版浏览器端 N 体天体物理实验室：自适应步长、Barnes–Hut、四种积分器、碰撞模型与守恒诊断",
+  "description": "COSMOS v2.0 — 浏览器端 N 体天体物理实验室：自适应步长、Barnes–Hut、四种积分器、碰撞模型与守恒诊断",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",

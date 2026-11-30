@@ -1,14 +1,14 @@
-# HANDOFF · COSMOS v2
+# HANDOFF · COSMOS 2.0
 
-> 给后续开发者（人或 AI）的交接文件。读完约 5 分钟，可定位任意模块。
-> 最后更新：2026-11-30 · v2.0.0
+> 给后续开发者的交接文件。读完约 5 分钟，可定位任意模块。
+> 最后更新：2026-11-30 · 2.0.0
 
 ---
 
 ## 0. 一句话现状
 
-COSMOS v2 已把仓库里两个 v1 实现（GLM-5.4 / Kimi K3.1 Pro）合并为一个工程并发布：
-物理内核沿用 GLM 线并新增自适应步长、Barnes–Hut、RK4；交互层移植 Kimi 的姿态编辑、失稳保护、导入校验与实验对比。
+COSMOS 2.0 是一个可发布的浏览器端 N 体天体物理实验室：真实引力积分、自适应步长、Barnes–Hut、四种积分器、
+可调碰撞模型、姿态编辑、失稳保护、实验库与实时守恒诊断。
 类型检查通过、18/18 单测通过、17/17 物理自检通过、浏览器验收 17/17 + 边界 10/10 通过。
 
 ---
@@ -187,10 +187,9 @@ store.getState().snapshot; store.getState().params
 
 | 想了解 | 看 |
 | --- | --- |
-| 两版怎么合并、修了什么 | `docs/MERGE.md` |
+| 2.0 变更与修复 | `docs/CHANGELOG.md` |
 | 架构与数据流 | `docs/ARCHITECTURE.md` |
 | 公式与数值方法 | `docs/PHYSICS.md` |
 | 实测数字与复现 | `docs/TEST_REPORT.md` |
 | 限制与后续 | `docs/KNOWN_ISSUES.md` |
 | 使用说明 | `README.md` |
-| v1 原貌 | `legacy/`、`glm-5.4/`、`kimi-k3.1-pro/` |

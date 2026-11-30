@@ -10,9 +10,9 @@
 | Node | v26.13.0 |
 | 测试运行器 | Vitest 5.1.2 |
 | 浏览器验收 | Edge headless + SwiftShader（`playwright-core`，`scripts/qa.mjs`） |
-| 单文件产物 | `index.html` 1,671,629 字节（约 1.59 MB） |
+| 单文件产物 | `index.html` 1,670,960 字节（约 1.59 MB） |
 
-本次文档修订在本机重跑了：`npx vitest run` → **18/18 通过**（218 ms）；`npx tsc --noEmit` → **0 错误**；`scripts/qa.mjs` 对仓库根单文件产物 → **17/17**；`scripts/qa-edge.mjs` → **10/10**（2026-11-30 20:39，Edge headless + SwiftShader，静态服务器 127.0.0.1:5199）。
+本次文档修订在本机重跑了：`npx vitest run` → **18/18 通过**（218 ms）；`npx tsc --noEmit` → **0 错误**；`scripts/qa.mjs` 对仓库根单文件产物 → **17/17**；`scripts/qa-edge.mjs` → **10/10**（2026-11-30 20:59，Edge headless + SwiftShader，静态服务器 127.0.0.1:5199）。
 
 ## 2. 自动化测试
 
@@ -54,7 +54,7 @@ Test Files  1 passed (1)
 | --- | --- | --- |
 | TypeScript strict | `npx tsc --noEmit` | 本次重跑：通过（0 错误，exit 0） |
 | 生产构建 | `npm run build`（= `tsc --noEmit && vite build`） | 既有产物：`dist/app.html` + `dist/assets/` |
-| 单文件打包 | `scripts/build-single-file.ps1` | 根 `index.html` 1,671,629 字节；脚本会断言无 `/assets/` 外链 |
+| 单文件打包 | `scripts/build-single-file.ps1` | 根 `index.html` 1,670,960 字节；脚本会断言无 `/assets/` 外链 |
 | 模块体积 | — | 约 1.59 MB / 单文件；无代码分割 |
 
 构建与打包行依据本次实际执行（`npm run build` 与 `scripts/build-single-file.ps1` 均成功，字节数为当前产物）。
@@ -107,3 +107,4 @@ node scripts\qa-edge.mjs
 - 浏览器验收跑在 SwiftShader 软件渲染下，真实 GPU 的帧率与后期效果可能不同。
 - K 的对比只说明该场景下自适应缩小步长后误差更低，不代表任意场景都优于固定步长；η 过大仍可能失稳。
 - L 的 0.831% 是单次随机分布（固定种子）的最大逐体误差，不构成 BH 的误差上界。
+

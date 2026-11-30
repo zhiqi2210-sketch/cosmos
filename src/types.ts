@@ -140,7 +140,7 @@ export interface ExperimentRecord {
   name: string
   createdAt: number
   updatedAt: number
-  /** 记录格式版本，v1 记录缺省视为 1 */
+  /** 记录格式版本，旧记录缺省视为 1 */
   schemaVersion?: number
   mode: Mode
   params: EngineParams

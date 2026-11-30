@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Trash2, RefreshCw, Check, X, ExternalLink, Sparkles } from 'lucide-react'
+import { Trash2, RefreshCw, Check, X, ExternalLink } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { Modal, Button, SectionLabel, Slider, Toggle } from './ui'
 import { runPhysicsTests, type TestResult } from '../validation/physicsTests'
@@ -276,7 +276,7 @@ export function HelpModal() {
   return (
     <Modal
       title="使用说明与物理模型"
-      subtitle="COSMOS v2 · 融合版 · Interactive Astrophysics Laboratory"
+      subtitle="COSMOS v2 · Interactive Astrophysics Laboratory"
       onClose={() => toggle('helpOpen')}
       width={860}
       footer={
@@ -347,15 +347,15 @@ export function HelpModal() {
   )
 }
 
-/* ============================ 关于 / 版本谱系 ============================ */
+/* ============================ 关于 ============================ */
 export function AboutModal() {
   const open = useStore((s) => s.aboutOpen)
   const toggle = useStore((s) => s.togglePanel)
   if (!open) return null
   return (
     <Modal
-      title="COSMOS v2 · 融合版"
-      subtitle="一个应用，两条实现血脉：GLM-5.4 与 Kimi K3.1 Pro 取长补短"
+      title="关于 COSMOS"
+      subtitle="v2.0 · 浏览器端 N 体天体物理实验室"
       onClose={() => toggle('aboutOpen')}
       width={760}
       footer={
@@ -370,29 +370,27 @@ export function AboutModal() {
       }
     >
       <p style={{ fontSize: 12, lineHeight: 1.9, color: 'var(--muted)', marginTop: 0 }}>
-        同一份需求由两个模型各自实现后，v2 把两者的强项合并为一个工程：
-        物理内核采用严格 SI 单位、可独立测试的架构（GLM-5.4 线），
-        交互层引入完整的姿态编辑、失稳保护、导入校验与实验对比（Kimi K3.1 Pro 线），
-        并新增自适应步长、Barnes–Hut、RK4、恢复系数与能量基线管理。
+        COSMOS 是一个完全运行在浏览器里的交互式天体物理实验室：真实 N 体引力、多种数值积分器、
+        可调碰撞模型与实时守恒量诊断，所有轨道与图表都由本地数值计算产生，没有预设动画，也没有后端服务。
       </p>
 
-      <SectionLabel>来源对照</SectionLabel>
+      <SectionLabel>能力</SectionLabel>
       <div className="merge-table">
         <div className="merge-row">
-          <span>物理内核 / 4 种积分器 / 12 个预设</span>
-          <span className="badge accent">GLM-5.4</span>
+          <span>物理内核：SI 单位、可独立测试、17 项自检</span>
+          <span className="badge accent">N 体引力</span>
         </div>
         <div className="merge-row">
-          <span>程序化纹理、星云、吸积盘、光子环、后期特效</span>
-          <span className="badge accent">GLM-5.4</span>
+          <span>自适应步长 · Barnes–Hut 八叉树 · 四种积分器</span>
+          <span className="badge warn">数值方法</span>
         </div>
         <div className="merge-row">
           <span>姿态编辑、失稳自动暂停、导入校验、逐体导出、实验对比</span>
-          <span className="badge">Kimi K3.1 Pro</span>
+          <span className="badge">实验工作台</span>
         </div>
         <div className="merge-row">
-          <span>自适应步长、Barnes–Hut、RK4、恢复系数、能量基线审计</span>
-          <span className="badge warn">v2 新增</span>
+          <span>程序化纹理、星云、吸积盘、光子环、后期特效</span>
+          <span className="badge">可视化</span>
         </div>
       </div>
 
@@ -401,18 +399,6 @@ export function AboutModal() {
         React 19 · TypeScript strict · Vite · Three.js / React Three Fiber · Zustand · Chart.js · IndexedDB ·
         Vitest（17 项物理自检）· 纯前端单文件产物，无后端、无外部贴图。
       </p>
-
-      <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-        <a className="btn ghost" href="legacy/" target="_blank" rel="noreferrer">
-          <Sparkles size={12} /> 查看 v1 两版原貌
-        </a>
-        <a className="btn ghost" href="glm-5.4/" target="_blank" rel="noreferrer">
-          GLM-5.4 版
-        </a>
-        <a className="btn ghost" href="kimi-k3.1-pro/" target="_blank" rel="noreferrer">
-          Kimi K3.1 Pro 版
-        </a>
-      </div>
     </Modal>
   )
 }

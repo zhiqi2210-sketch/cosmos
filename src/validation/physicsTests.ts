@@ -1,6 +1,6 @@
 /**
  * 物理正确性自检（与 UI「自检」面板共用同一套实现，也可由 vitest 直接运行）
- * A–G 为 v1 核心用例，H–N 为 v2 新增：非弹性碰撞、恢复系数、固定天体、
+ * A–G 为基础用例，H–N 为新增：非弹性碰撞、恢复系数、固定天体、
  * 自适应步长、Barnes–Hut 精度、RK4 精度、能量分解一致性。
  */
 import type { Body, EngineParams } from '../types'

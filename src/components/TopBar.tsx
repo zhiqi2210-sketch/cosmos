@@ -77,7 +77,7 @@ export default function TopBar() {
       </div>
 
       <div className="topbar-right">
-        <span className="v2-tag">v2 · 融合版</span>
+        <span className="v2-tag">v2.0</span>
         <IconButton title="实验管理" active={managerOpen} onClick={() => togglePanel('managerOpen')}>
           <Layers size={16} />
         </IconButton>
