@@ -4,3 +4,6 @@ dist/
 COSMOS.html
 .DS_Store
 Thumbs.db
+
+.qa/
+playwright-report/

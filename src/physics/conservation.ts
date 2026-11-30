@@ -67,11 +67,19 @@ export function computeConservation(
   return { K, U, E: K + U, P: { x: Px, y: Py, z: Pz }, L: { x: Lx, y: Ly, z: Lz } }
 }
 
-/** 组装用于 UI 的系统快照（含相对能量误差） */
+export interface SnapshotMeta {
+  effectiveDt?: number
+  stepsLastFrame?: number
+  stepsPerSecond?: number
+  throttled?: boolean
+}
+
+/** 组装用于 UI 的系统快照（含相对能量误差与运行诊断） */
 export function makeSnapshot(
   state: ConservationState,
   E0: number,
   bodyCount: number,
+  meta: SnapshotMeta = {},
 ): SystemSnapshot {
   const denom = Math.abs(E0) > 0 ? Math.abs(E0) : 1
   return {
@@ -85,8 +93,13 @@ export function makeSnapshot(
     Ly: state.L.y,
     Lz: state.L.z,
     energyError: Math.abs(state.E - E0) / denom,
+    energyDrift: state.E - E0,
     E0,
     bodyCount,
+    effectiveDt: meta.effectiveDt ?? 0,
+    stepsLastFrame: meta.stepsLastFrame ?? 0,
+    stepsPerSecond: meta.stepsPerSecond ?? 0,
+    throttled: meta.throttled ?? false,
   }
 }
 

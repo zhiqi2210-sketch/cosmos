@@ -1,4 +1,4 @@
-import { Orbit, Save, Settings, HelpCircle, BarChart3, FlaskConical, Layers } from 'lucide-react'
+import { Orbit, Save, Settings, HelpCircle, BarChart3, FlaskConical, Layers, Info, Download } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { Segmented, Button, IconButton } from './ui'
 import type { Mode } from '../types'
@@ -33,6 +33,7 @@ export default function TopBar() {
   const managerOpen = useStore((s) => s.managerOpen)
   const settingsOpen = useStore((s) => s.settingsOpen)
   const helpOpen = useStore((s) => s.helpOpen)
+  const aboutOpen = useStore((s) => s.aboutOpen)
   const testsOpen = useStore((s) => s.testsOpen)
   const pushToast = useStore((s) => s.pushToast)
 
@@ -76,19 +77,23 @@ export default function TopBar() {
       </div>
 
       <div className="topbar-right">
+        <span className="v2-tag">v2 · 融合版</span>
         <IconButton title="实验管理" active={managerOpen} onClick={() => togglePanel('managerOpen')}>
           <Layers size={16} />
         </IconButton>
         <IconButton title="数据分析" active={analysisOpen} onClick={() => togglePanel('analysisOpen')}>
           <BarChart3 size={16} />
         </IconButton>
-        <IconButton title="物理自检" active={testsOpen} onClick={() => togglePanel('testsOpen')}>
+        <IconButton title="物理自检" className="mobile-hide" active={testsOpen} onClick={() => togglePanel('testsOpen')}>
           <FlaskConical size={16} />
         </IconButton>
         <IconButton title="设置" active={settingsOpen} onClick={() => togglePanel('settingsOpen')}>
           <Settings size={16} />
         </IconButton>
-        <IconButton title="帮助" active={helpOpen} onClick={() => togglePanel('helpOpen')}>
+        <IconButton title="关于 / 版本谱系" className="mobile-hide" active={aboutOpen} onClick={() => togglePanel('aboutOpen')}>
+          <Info size={16} />
+        </IconButton>
+        <IconButton title="帮助" className="mobile-hide" active={helpOpen} onClick={() => togglePanel('helpOpen')}>
           <HelpCircle size={16} />
         </IconButton>
         <Button variant="primary" onClick={save} title="保存当前实验到 IndexedDB">

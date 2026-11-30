@@ -1,4 +1,5 @@
-import type { Body } from '../types'
+import type { Body, ForceEval, GravityModel } from '../types'
+import { computeAccelerationsBarnesHut } from './barnesHut'
 
 export interface PairForce {
   /** 作用于 a 的力（N） */
@@ -20,12 +21,7 @@ export interface PairForce {
  * F_ab = G m_a m_b (r_b - r_a) / |r_b - r_a|³
  * 软化形式：分母使用 (|d|² + ε²)^{3/2}，与势能 -G m_a m_b / sqrt(|d|²+ε²) 一致。
  */
-export function pairForce(
-  a: Body,
-  b: Body,
-  G: number,
-  softening: number,
-): PairForce {
+export function pairForce(a: Body, b: Body, G: number, softening: number): PairForce {
   const dx = b.position.x - a.position.x
   const dy = b.position.y - a.position.y
   const dz = b.position.z - a.position.z
@@ -49,15 +45,15 @@ export function pairForce(
 }
 
 /**
- * 计算全部天体的加速度（就地写入 body.acceleration），返回系统引力势能。
- *
- * 采用成对对称累加：对每一对 (i,j) 只计算一次方向与距离，
- * a_i += G m_j d / |d|³，a_j -= G m_i d / |d|³。
- * 这样可以严格保证牛顿第三定律，并减少一半计算量。
- *
- * 复杂度 O(n²)，n ≤ 200 时每步开销可接受（见 README 性能说明）。
+ * 直接求和：成对对称累加，严格满足牛顿第三定律。
+ * 同时返回诊断量（最小间距、最小动力学时间、最大加速度），
+ * 供自适应步长与稳定性监视使用。
  */
-export function computeAccelerations(bodies: Body[], G: number, softening: number): number {
+export function computeAccelerationsDirect(
+  bodies: Body[],
+  G: number,
+  softening: number,
+): ForceEval {
   const n = bodies.length
   const eps2 = softening * softening
   for (let i = 0; i < n; i++) {
@@ -67,6 +63,9 @@ export function computeAccelerations(bodies: Body[], G: number, softening: numbe
     a.z = 0
   }
   let potential = 0
+  let minPairDistance = Infinity
+  let minPairTimescale = Infinity
+  let pairs = 0
 
   for (let i = 0; i < n; i++) {
     const bi = bodies[i]
@@ -79,11 +78,13 @@ export function computeAccelerations(bodies: Body[], G: number, softening: numbe
       const dx = pj.x - pi.x
       const dy = pj.y - pi.y
       const dz = pj.z - pi.z
-      const r2 = dx * dx + dy * dy + dz * dz + eps2
+      const dr2 = dx * dx + dy * dy + dz * dz
+      const r2 = dr2 + eps2
       const invR = 1 / Math.sqrt(r2)
       const invR3 = invR / r2
       const g = G * invR3
       const mj = bj.mass
+      pairs++
 
       const fx = g * mj * dx
       const fy = g * mj * dy
@@ -98,9 +99,57 @@ export function computeAccelerations(bodies: Body[], G: number, softening: numbe
       aj.z -= g * mi * dz
 
       potential -= G * mi * mj * invR
+
+      // 近距离诊断（不含软化，用于动力学时间尺度）
+      const d = Math.sqrt(dr2)
+      if (d < minPairDistance) minPairDistance = d
+      const mu = mi + mj
+      if (d > 0 && mu > 0) {
+        const tau = Math.sqrt((d * d * d) / (G * mu))
+        if (tau < minPairTimescale) minPairTimescale = tau
+      }
     }
   }
-  return potential
+
+  let maxAcceleration = 0
+  for (let i = 0; i < n; i++) {
+    const b = bodies[i]
+    if (b.isStatic) continue
+    const a = Math.hypot(b.acceleration.x, b.acceleration.y, b.acceleration.z)
+    if (a > maxAcceleration) maxAcceleration = a
+  }
+
+  return {
+    potential,
+    minPairDistance: Number.isFinite(minPairDistance) ? minPairDistance : -1,
+    minPairTimescale: Number.isFinite(minPairTimescale) ? minPairTimescale : -1,
+    maxAcceleration,
+    nodesVisited: pairs,
+  }
+}
+
+export interface ForceOptions {
+  model?: GravityModel
+  theta?: number
+  /** 低于该天体数时即使选了 Barnes–Hut 也用直接求和（树的开销不值） */
+  barnesHutThreshold?: number
+}
+
+/**
+ * 统一力入口：根据参数选择直接求和或 Barnes–Hut。
+ */
+export function computeAccelerations(
+  bodies: Body[],
+  G: number,
+  softening: number,
+  opts: ForceOptions = {},
+): ForceEval {
+  const model = opts.model ?? 'direct'
+  const threshold = opts.barnesHutThreshold ?? 24
+  if (model === 'barnesHut' && bodies.length >= threshold) {
+    return computeAccelerationsBarnesHut(bodies, G, softening, opts.theta ?? 0.5)
+  }
+  return computeAccelerationsDirect(bodies, G, softening)
 }
 
 /** 单天体加速度（仅用于检查器展示，不影响主循环） */

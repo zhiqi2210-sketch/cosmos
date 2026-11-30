@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Crosshair, Copy, Trash2, Plus, Maximize2, Sparkles, Orbit } from 'lucide-react'
+import { Crosshair, Copy, Trash2, Plus, Maximize2, Sparkles, Orbit, Search, FlaskConical } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import type { Body, BodyType } from '../types'
 import { formatMass, formatSpeed } from '../utils/format'
-import { AU, circularVelocity } from '../physics/constants'
+import { AU, circularVelocity, SOLAR_MASS } from '../physics/constants'
 import { createBody, TYPE_LABEL } from '../physics/body'
 import { CELESTIAL_PRESETS, PRESET_MAP } from '../celestial/presets'
-import { SYSTEM_PRESETS } from '../physics/presets'
-import { Button, IconButton, Segmented, Toggle } from './ui'
+import { SYSTEM_PRESETS, binarySystem, lagrangeTriangle } from '../physics/presets'
+import { Button, Segmented, Toggle } from './ui'
 
 const TYPE_ORDER: Record<BodyType, number> = {
   blackhole: 0,
@@ -21,6 +21,7 @@ const TYPE_ORDER: Record<BodyType, number> = {
 function BodyList() {
   const bodies = useStore((s) => s.bodies)
   const [showAsteroids, setShowAsteroids] = useState(false)
+  const [query, setQuery] = useState('')
   const selectedId = useStore((s) => s.selectedId)
   const selectBody = useStore((s) => s.selectBody)
   const focusBody = useStore((s) => s.focusBody)
@@ -30,20 +31,31 @@ function BodyList() {
 
   const sorted = useMemo(
     () =>
-      [...bodies].sort((a, b) => {
-        const t = TYPE_ORDER[a.type] - TYPE_ORDER[b.type]
-        if (t !== 0) return t
-        return b.mass - a.mass
-      }),
-    [bodies],
+      [...bodies]
+        .filter((b) => !query || b.name.toLowerCase().includes(query.toLowerCase()))
+        .sort((a, b) => {
+          const t = TYPE_ORDER[a.type] - TYPE_ORDER[b.type]
+          if (t !== 0) return t
+          return b.mass - a.mass
+        }),
+    [bodies, query],
   )
 
   const asteroidCount = bodies.filter((b) => b.type === 'asteroid').length
-  const visible = showAsteroids ? sorted : sorted.filter((b) => b.type !== 'asteroid')
+  const visible = showAsteroids || query ? sorted : sorted.filter((b) => b.type !== 'asteroid')
 
   return (
     <>
       <div className="panel-body">
+        <div className="search-row">
+          <Search size={12} />
+          <input
+            className="search-input"
+            placeholder="搜索天体名称…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <div className="body-list">
           {visible.map((b) => (
             <div
@@ -57,6 +69,7 @@ function BodyList() {
                 <div className="body-row-name">
                   {b.name}
                   {b.isStatic && <span className="badge">固定</span>}
+                  {!b.collisionEnabled && <span className="badge">无碰撞</span>}
                 </div>
                 <div className="body-row-meta">
                   {formatMass(b.mass).value} {formatMass(b.mass).unit} ·{' '}
@@ -70,19 +83,21 @@ function BodyList() {
                 <button className="mini-btn" title="复制" onClick={() => duplicateBody(b.id)}>
                   <Copy size={12} />
                 </button>
-                <button
-                  className="mini-btn danger"
-                  title="删除"
-                  onClick={() => removeBody(b.id)}
-                >
+                <button className="mini-btn danger" title="删除" onClick={() => removeBody(b.id)}>
                   <Trash2 size={12} />
                 </button>
               </div>
             </div>
           ))}
-          {!bodies.length && <div className="empty"><b>暂无天体</b><span>在「创建」中添加第一个天体</span></div>}
+          {!bodies.length && (
+            <div className="empty">
+              <b>暂无天体</b>
+              <span>在「创建」中添加第一个天体</span>
+            </div>
+          )}
+          {bodies.length > 0 && !visible.length && <div className="empty">没有匹配「{query}」的天体</div>}
         </div>
-        {asteroidCount > 0 && (
+        {asteroidCount > 0 && !query && (
           <button
             className="chip"
             style={{ width: '100%', marginTop: 10, justifyContent: 'center', display: 'flex' }}
@@ -93,12 +108,7 @@ function BodyList() {
         )}
       </div>
       <div className="panel-foot">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => requestFit()}
-          style={{ width: '100%' }}
-        >
+        <Button variant="ghost" size="sm" onClick={() => requestFit()} style={{ width: '100%' }}>
           <Maximize2 size={12} /> 适配视图
         </Button>
       </div>
@@ -142,6 +152,8 @@ function CreatePanel() {
   const setLeftTab = useStore((s) => s.setLeftTab)
   const pushToast = useStore((s) => s.pushToast)
   const [form, setForm] = useState<FormState>(DEFAULT_FORM)
+  const [massText, setMassText] = useState(form.mass.toExponential(4))
+  const [radiusText, setRadiusText] = useState(String(form.radiusKm))
 
   const patch = (p: Partial<FormState>) => setForm((f) => ({ ...f, ...p }))
 
@@ -156,6 +168,8 @@ function CreatePanel() {
       radiusKm: p.radius / 1000,
       color: p.color,
     }))
+    setMassText(p.mass.toExponential(4))
+    setRadiusText(String(p.radius / 1000))
   }
 
   const setCircular = () => {
@@ -167,16 +181,38 @@ function CreatePanel() {
     const r = Math.hypot(form.px, form.py, form.pz) * AU
     if (r <= 0) return
     const v = circularVelocity(primary.mass, r) / 1000
-    // 在 XZ 平面内取逆时针（从 +Y 俯视）切向方向：t = (z, 0, -x)/|r|
     const rx = form.px
     const rz = form.pz
     const rho = Math.hypot(rx, rz) || 1
     patch({ vx: (rz / rho) * v, vy: 0, vz: (-rx / rho) * v })
   }
 
+  const commitMass = () => {
+    const v = Number(massText)
+    if (Number.isFinite(v) && v > 0) {
+      patch({ mass: v })
+      setMassText(v.toExponential(4))
+    } else {
+      setMassText(form.mass.toExponential(4))
+    }
+  }
+  const commitRadius = () => {
+    const v = Number(radiusText)
+    if (Number.isFinite(v) && v > 0) {
+      patch({ radiusKm: v })
+      setRadiusText(String(v))
+    } else {
+      setRadiusText(String(form.radiusKm))
+    }
+  }
+
   const submit = () => {
     if (!form.name.trim()) {
       pushToast('名称不能为空', '', 'warning')
+      return
+    }
+    if (!Number.isFinite(form.mass) || form.mass <= 0 || !Number.isFinite(form.radiusKm) || form.radiusKm <= 0) {
+      pushToast('质量与半径必须是正数', '', 'warning')
       return
     }
     const body = createBody({
@@ -225,25 +261,27 @@ function CreatePanel() {
 
       <div className="field-row">
         <div className="field">
-          <label>质量 <span className="val">kg</span></label>
+          <label>
+            质量 <span className="val">kg</span>
+          </label>
           <input
             className="input"
-            value={form.mass.toExponential(4)}
-            onChange={(e) => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v) && v > 0) patch({ mass: v })
-            }}
+            value={massText}
+            onChange={(e) => setMassText(e.target.value)}
+            onBlur={commitMass}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
         </div>
         <div className="field">
-          <label>半径 <span className="val">km</span></label>
+          <label>
+            半径 <span className="val">km</span>
+          </label>
           <input
             className="input"
-            value={form.radiusKm}
-            onChange={(e) => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v) && v > 0) patch({ radiusKm: v })
-            }}
+            value={radiusText}
+            onChange={(e) => setRadiusText(e.target.value)}
+            onBlur={commitRadius}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
         </div>
       </div>
@@ -304,8 +342,225 @@ function CreatePanel() {
   )
 }
 
+/** 参数化实验生成器（双星 / 三体 / 弹性碰撞） */
+function BuilderPanel() {
+  const loadScene = useStore((s) => s.loadScene)
+  const [kind, setKind] = useState<'binary' | 'triple' | 'collision'>('binary')
+  const [m1, setM1] = useState(1)
+  const [m2, setM2] = useState(1)
+  const [sep, setSep] = useState(0.5)
+  const [vFactor, setVFactor] = useState(1)
+  const [tripleMass, setTripleMass] = useState(1)
+  const [tripleSide, setTripleSide] = useState(1)
+  const [impactSpeed, setImpactSpeed] = useState(12)
+  const [restitution, setRestitution] = useState(0.9)
+
+  const build = () => {
+    if (kind === 'binary') {
+      loadScene(binarySystem(m1, m2, sep, vFactor), `双星 · ${m1}/${m2} M☉ · ${sep} AU`, {
+        mode: 'twoBody',
+        speed: 4,
+        params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.03 },
+        viewDistance: Math.max(50, 90 * Math.sqrt(sep)),
+      })
+    } else if (kind === 'triple') {
+      loadScene(lagrangeTriangle(tripleMass, tripleSide), `拉格朗日三体 · ${tripleMass} M☉ · 边长 ${tripleSide} AU`, {
+        mode: 'threeBody',
+        speed: 3,
+        params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.02 },
+        viewDistance: 120 * tripleSide,
+      })
+    } else {
+      const d = 0.05 * AU
+      const v = impactSpeed * 1000
+      const a = createBody({
+        name: '红行星',
+        type: 'planet',
+        mass: 5.97237e24,
+        radius: 6.371e6,
+        color: '#e0663b',
+        position: { x: -d / 2, y: 0, z: 0 },
+        velocity: { x: v, y: 0, z: 0 },
+      })
+      const b = createBody({
+        name: '蓝行星',
+        type: 'planet',
+        mass: 5.97237e24,
+        radius: 6.371e6,
+        color: '#4a9be8',
+        position: { x: d / 2, y: 0, z: 0 },
+        velocity: { x: -v, y: 0, z: 0 },
+      })
+      loadScene([a, b], `弹性碰撞 · e=${restitution.toFixed(2)} · ${impactSpeed} km/s`, {
+        mode: 'collision',
+        speed: 1,
+        params: { collisionMode: 'elastic', restitution, adaptive: true, adaptiveEta: 0.02 },
+        viewDistance: 34,
+      })
+    }
+  }
+
+  return (
+    <div className="panel-body">
+      <div className="section-label">参数化实验生成器</div>
+      <Segmented
+        size="sm"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'binary', label: '双星' },
+          { value: 'triple', label: '三体' },
+          { value: 'collision', label: '碰撞' },
+        ]}
+      />
+
+      {kind === 'binary' && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="field-row">
+            <div className="field">
+              <label>恒星 A 质量 <span className="val">M☉</span></label>
+              <input className="input" type="number" step="0.1" min="0.1" value={m1} onChange={(e) => setM1(Number(e.target.value))} />
+            </div>
+            <div className="field">
+              <label>恒星 B 质量 <span className="val">M☉</span></label>
+              <input className="input" type="number" step="0.1" min="0.1" value={m2} onChange={(e) => setM2(Number(e.target.value))} />
+            </div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label>间距 <span className="val">AU</span></label>
+              <input className="input" type="number" step="0.1" min="0.02" value={sep} onChange={(e) => setSep(Number(e.target.value))} />
+            </div>
+            <div className="field">
+              <label>
+                速度系数 <span className="val">{vFactor.toFixed(2)}×</span>
+              </label>
+              <input
+                type="range"
+                min="0.5"
+                max="1.8"
+                step="0.05"
+                value={vFactor}
+                onChange={(e) => setVFactor(Number(e.target.value))}
+              />
+            </div>
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--dim)', lineHeight: 1.6 }}>
+            1.00× = 圆轨道；0.5–0.95× = 椭圆；&gt;1.414× = 双曲线逃逸。
+          </div>
+        </div>
+      )}
+
+      {kind === 'triple' && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="field-row">
+            <div className="field">
+              <label>单星质量 <span className="val">M☉</span></label>
+              <input className="input" type="number" step="0.1" min="0.1" value={tripleMass} onChange={(e) => setTripleMass(Number(e.target.value))} />
+            </div>
+            <div className="field">
+              <label>等边边长 <span className="val">AU</span></label>
+              <input className="input" type="number" step="0.1" min="0.1" value={tripleSide} onChange={(e) => setTripleSide(Number(e.target.value))} />
+            </div>
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--dim)', lineHeight: 1.6 }}>
+            等质量拉格朗日三角解是严格周期解；改变质量或边长后仍然是该构型的精确初值。
+          </div>
+        </div>
+      )}
+
+      {kind === 'collision' && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="field-row">
+            <div className="field">
+              <label>
+                接近速度 <span className="val">{impactSpeed} km/s</span>
+              </label>
+              <input type="range" min="1" max="40" step="1" value={impactSpeed} onChange={(e) => setImpactSpeed(Number(e.target.value))} />
+            </div>
+            <div className="field">
+              <label>
+                恢复系数 e <span className="val">{restitution.toFixed(2)}</span>
+              </label>
+              <input type="range" min="0" max="1" step="0.05" value={restitution} onChange={(e) => setRestitution(Number(e.target.value))} />
+            </div>
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--dim)', lineHeight: 1.6 }}>
+            e = 1 完全弹性（无动能损失）；e = 0 完全非弹性（两体速度相同）；中间值按 (1+e)/2 分配。
+          </div>
+        </div>
+      )}
+
+      <Button variant="primary" onClick={build} style={{ width: '100%', marginTop: 12, height: 34 }}>
+        <FlaskConical size={13} /> 生成并载入
+      </Button>
+    </div>
+  )
+}
+
 function PresetPanel() {
   const loadPreset = useStore((s) => s.loadPreset)
+  const [view, setView] = useState<'library' | 'builder'>('library')
+
+  return (
+    <div className="panel-body">
+      <Segmented
+        size="sm"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'library', label: '实验库' },
+          { value: 'builder', label: '生成器' },
+        ]}
+      />
+      {view === 'builder' ? (
+        <BuilderPanel />
+      ) : (
+        <>
+          <div className="section-label" style={{ marginTop: 12 }}>
+            快速添加单颗天体
+          </div>
+          <QuickAdd />
+          <div className="section-label">系统预设</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {SYSTEM_PRESETS.map((p) => (
+              <div
+                key={p.key}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 9,
+                  background: 'rgba(120,160,255,0.04)',
+                  border: '1px solid rgba(120,160,255,0.1)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                  <Sparkles size={12} color="var(--accent)" />
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{p.name}</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 9.5, color: 'var(--dim)', fontFamily: 'var(--mono)' }}>
+                    {p.bodies.length} 体 · Δt {p.dt >= 3600 ? `${(p.dt / 3600).toFixed(1)}h` : `${p.dt}s`}
+                  </span>
+                </div>
+                <div style={{ fontSize: 10, color: 'var(--muted)', lineHeight: 1.55 }}>{p.description}</div>
+                <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                  {p.tags?.map((t) => (
+                    <span key={t} className="badge">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+                <Button size="sm" style={{ marginTop: 8 }} onClick={() => loadPreset(p.key)}>
+                  载入实验
+                </Button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function QuickAdd() {
   const addBody = useStore((s) => s.addBody)
   const bodies = useStore((s) => s.bodies)
   const pushToast = useStore((s) => s.pushToast)
@@ -319,11 +574,9 @@ function PresetPanel() {
       return
     }
     const planets = bodies.filter((b) => b.type === 'planet' && b.id !== primary.id)
-    const maxD = planets.length
-      ? Math.max(...planets.map((b) => Math.hypot(b.position.x, b.position.y, b.position.z)))
-      : 0
+    const maxD = planets.length ? Math.max(...planets.map((b) => Math.hypot(b.position.x, b.position.y, b.position.z))) : 0
     const r = maxD > 0 ? Math.min(maxD * 1.35, 32 * AU) : 1.2 * AU
-    const ang = Math.random() * Math.PI * 2
+    const ang = ((bodies.length * 137.508) % 360) * (Math.PI / 180)
     const v = circularVelocity(primary.mass, r)
     const body = createBody({
       name: p.name,
@@ -347,46 +600,12 @@ function PresetPanel() {
   }
 
   return (
-    <div className="panel-body">
-      <div className="section-label">快速添加单颗天体</div>
-      <div className="chip-row" style={{ marginBottom: 12 }}>
-        {CELESTIAL_PRESETS.map((p) => (
-          <button key={p.key} className="chip" onClick={() => quickAdd(p.key)}>
-            {p.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="section-label">系统预设</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {SYSTEM_PRESETS.map((p) => (
-          <div
-            key={p.key}
-            style={{
-              padding: '10px 12px',
-              borderRadius: 9,
-              background: 'rgba(120,160,255,0.04)',
-              border: '1px solid rgba(120,160,255,0.1)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-              <Sparkles size={12} color="var(--accent)" />
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{p.name}</span>
-            </div>
-            <div style={{ fontSize: 10, color: 'var(--muted)', lineHeight: 1.55 }}>{p.description}</div>
-            <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
-              {p.tags?.map((t) => (
-                <span key={t} className="badge">
-                  {t}
-                </span>
-              ))}
-            </div>
-            <Button size="sm" style={{ marginTop: 8 }} onClick={() => loadPreset(p.key)}>
-              载入实验
-            </Button>
-          </div>
-        ))}
-      </div>
+    <div className="chip-row" style={{ marginBottom: 12 }}>
+      {CELESTIAL_PRESETS.map((p) => (
+        <button key={p.key} className="chip" onClick={() => quickAdd(p.key)}>
+          {p.name}
+        </button>
+      ))}
     </div>
   )
 }

@@ -7,7 +7,7 @@ import {
 } from './constants'
 import { createBody } from './body'
 import { CELESTIAL_PRESETS, circularOrbit } from '../celestial/presets'
-import type { Body, Mode, Vec3 } from '../types'
+import type { Body, EngineParams, Mode, Vec3 } from '../types'
 import { mulberry32 } from '../utils/math'
 
 export interface SystemPreset {
@@ -18,6 +18,8 @@ export interface SystemPreset {
   bodies: Body[]
   speed: number
   dt: number
+  /** 载入时覆盖的引擎参数（积分器/碰撞模型/自适应/BH 等） */
+  params?: Partial<EngineParams>
   /** 载入后建议的相机距离（场景单位） */
   viewDistance?: number
   tags?: string[]
@@ -273,6 +275,79 @@ export function blackHoleSystem(massSolar = 2e6): Body[] {
   return bodies
 }
 
+/** 大规模小行星带：用于演示 Barnes–Hut 八叉树（直接求和 O(N²) 会明显掉帧） */
+export function asteroidBeltSystem(asteroidCount = 480): Body[] {
+  const sun = createBody({
+    name: '太阳',
+    type: 'star',
+    mass: SOLAR_MASS,
+    radius: 6.957e8,
+    color: '#ffcf6b',
+    luminosity: 1,
+  })
+  const bodies: Body[] = [sun]
+  const jupiter = CELESTIAL_PRESETS.find((p) => p.key === 'jupiter')!
+  const jOrbit = circularOrbit(sun, jupiter.semiMajorAxis! * AU, 1.2)
+  bodies.push(
+    createBody({
+      name: '木星',
+      type: 'planet',
+      mass: jupiter.mass,
+      radius: jupiter.radius,
+      color: jupiter.color,
+      position: jOrbit.position,
+      velocity: jOrbit.velocity,
+    }),
+  )
+  const rand = mulberry32(20260101)
+  for (let i = 0; i < asteroidCount; i++) {
+    const a = (2.1 + rand() * 1.25) * AU
+    const ang = rand() * Math.PI * 2
+    const inc = (rand() - 0.5) * 16
+    const orbit = circularOrbit(sun, a, ang, inc)
+    bodies.push(
+      createBody({
+        name: `小行星 ${i + 1}`,
+        type: 'asteroid',
+        mass: 10 ** (15 + rand() * 4),
+        position: orbit.position,
+        velocity: orbit.velocity,
+        collisionEnabled: false,
+        color: rand() > 0.7 ? '#c9a27a' : '#9aa4b8',
+        seed: Math.floor(rand() * 1e6),
+      }),
+    )
+  }
+  return bodies
+}
+
+/** 弹性碰撞：两颗行星以反向速度对心接近，可比较恢复系数 e 的效果 */
+export function elasticCollisionScenario(restitution = 0.9): Body[] {
+  const d = 0.05 * AU
+  const v = 12_000
+  const a = createBody({
+    name: '红行星',
+    type: 'planet',
+    mass: 5.97237e24,
+    radius: 6.371e6,
+    color: '#e0663b',
+    position: { x: -d / 2, y: 0, z: 0 },
+    velocity: { x: v, y: 0, z: 0 },
+    collisionEnabled: true,
+  })
+  const b = createBody({
+    name: '蓝行星',
+    type: 'planet',
+    mass: 5.97237e24,
+    radius: 6.371e6,
+    color: '#4a9be8',
+    position: { x: d / 2, y: 0, z: 0 },
+    velocity: { x: -v, y: 0, z: 0 },
+    collisionEnabled: true,
+  })
+  return [a, b]
+}
+
 export const SYSTEM_PRESETS: SystemPreset[] = [
   {
     key: 'solar',
@@ -282,6 +357,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: solarSystem({ asteroids: 64 }),
     speed: 20,
     dt: 3600,
+    params: { collisionMode: 'merge', adaptive: false, gravityModel: 'direct' },
     viewDistance: 270,
     tags: ['N 体', '真实数据'],
   },
@@ -293,6 +369,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: solarSystem({ asteroids: 0 }),
     speed: 6,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.01 },
     viewDistance: 190,
     tags: ['N 体'],
   },
@@ -304,6 +381,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: binarySystem(1, 1, 0.5, 1),
     speed: 4,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.03 },
     viewDistance: 62,
     tags: ['双体', '周期解'],
   },
@@ -315,6 +393,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: binarySystem(1, 1, 0.5, 0.85),
     speed: 4,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.03 },
     viewDistance: 62,
     tags: ['双体', '束缚轨道'],
   },
@@ -326,6 +405,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: binarySystem(1, 1, 0.5, 1.6),
     speed: 4,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.03 },
     viewDistance: 90,
     tags: ['双体', '逃逸'],
   },
@@ -337,6 +417,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: lagrangeTriangle(1, 1),
     speed: 3,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.03 },
     viewDistance: 120,
     tags: ['三体', '周期解'],
   },
@@ -347,7 +428,8 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     mode: 'threeBody',
     bodies: figureEight(),
     speed: 2,
-    dt: 1800,
+    dt: 900,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.02, integrator: 'verlet' },
     viewDistance: 120,
     tags: ['三体', '周期解', '数值初始条件'],
   },
@@ -359,6 +441,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: chaoticThreeBody(),
     speed: 3,
     dt: 1800,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.02 },
     viewDistance: 140,
     tags: ['三体', '混沌'],
   },
@@ -370,6 +453,7 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: collisionScenario(),
     speed: 1.2,
     dt: 600,
+    params: { collisionMode: 'merge', adaptive: true, adaptiveEta: 0.01, restitution: 0 },
     viewDistance: 130,
     tags: ['碰撞', '合并'],
   },
@@ -381,8 +465,33 @@ export const SYSTEM_PRESETS: SystemPreset[] = [
     bodies: blackHoleSystem(2e6),
     speed: 0.03,
     dt: 12,
+    params: { collisionMode: 'none', adaptive: true, adaptiveEta: 0.004, softening: 0 },
     viewDistance: 70,
     tags: ['黑洞', '近似'],
+  },
+  {
+    key: 'asteroid-belt',
+    name: '小行星带 · 480 体',
+    description: '太阳 + 木星 + 480 颗小行星，启用 Barnes–Hut 八叉树（O(N log N)）实时运行',
+    mode: 'universe',
+    bodies: asteroidBeltSystem(480),
+    speed: 30,
+    dt: 7200,
+    params: { gravityModel: 'barnesHut', theta: 0.5, collisionMode: 'none', adaptive: false },
+    viewDistance: 330,
+    tags: ['性能', 'Barnes–Hut', '大规模'],
+  },
+  {
+    key: 'collision-elastic',
+    name: '碰撞 · 弹性对照',
+    description: '两颗等质量行星对心接近，恢复系数 e = 0.9，观察动能损失',
+    mode: 'collision',
+    bodies: elasticCollisionScenario(0.9),
+    speed: 1,
+    dt: 120,
+    params: { collisionMode: 'elastic', restitution: 0.9, adaptive: true, adaptiveEta: 0.02 },
+    viewDistance: 34,
+    tags: ['碰撞', '弹性'],
   },
 ]
 

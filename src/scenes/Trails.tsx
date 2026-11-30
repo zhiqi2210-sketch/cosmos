@@ -57,12 +57,17 @@ function TrailLine({ body }: { body: Body }) {
 export default function Trails() {
   const bodies = useStore((s) => s.bodies)
   const show = useStore((s) => s.showTrails)
+  const selectedId = useStore((s) => s.selectedId)
   if (!show) return null
+  // 天体较多时只为「非小行星」绘制尾迹：64 条小行星尾迹会淹没主轨道
+  const sparse = bodies.length > 40
   return (
     <>
-      {bodies.map((b) => (
-        <TrailLine key={b.id} body={b} />
-      ))}
+      {bodies
+        .filter((b) => !sparse || b.type !== 'asteroid' || b.id === selectedId)
+        .map((b) => (
+          <TrailLine key={b.id} body={b} />
+        ))}
     </>
   )
 }

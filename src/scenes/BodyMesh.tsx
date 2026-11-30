@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
 import * as THREE from 'three'
+import { LabelSprite } from './LabelSprite'
 import type { Body } from '../types'
 import { M_TO_SCENE, visualRadius, schwarzschildRadius } from '../physics/constants'
 import { getBodyTexture, getGlowTexture, getRingMaterial, styleFor } from './textures'
@@ -279,21 +279,13 @@ export default function BodyMesh({ body }: Props) {
       {isSelected && <SelectionRing radius={vr} />}
 
       {showLabels && body.type !== 'asteroid' && (
-        <Html
-          position={[0, vr * 1.5 + 0.5, 0]}
-          center
-          distanceFactor={12}
-          zIndexRange={[20, 0]}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className={`body-label ${isSelected ? 'is-selected' : ''}`}>
-            <span className="body-label-dot" style={{ background: body.color }} />
-            <span className="body-label-name">{body.name}</span>
-            <span className="body-label-type">
-              {isStar ? 'STAR' : isBH ? 'BH' : body.type.toUpperCase()}
-            </span>
-          </div>
-        </Html>
+        <LabelSprite
+          name={body.name}
+          type={isStar ? 'STAR' : isBH ? 'BH' : body.type.toUpperCase()}
+          color={body.color}
+          selected={isSelected}
+          offset={vr * 1.5 + 0.5}
+        />
       )}
     </group>
   )

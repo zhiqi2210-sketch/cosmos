@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070d" />
+    <meta
+      name="description"
+      content="COSMOS v2 · 融合版 —— 浏览器端交互式天体物理实验室：真实 N 体引力、自适应步长、Barnes–Hut 八叉树、四种积分器、碰撞模型与守恒诊断。"
+    />
+    <meta property="og:title" content="COSMOS v2 · 融合版天体物理实验室" />
+    <meta
+      property="og:description"
+      content="真实 N 体数值模拟：自适应步长、Barnes–Hut、Verlet/Leapfrog/RK4、合并与弹性碰撞、实时守恒诊断。"
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%233ee6d8'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='5' fill='none' stroke='%237b8cff' stroke-width='1.4' transform='rotate(-25 16 16)'/%3E%3C/svg%3E"
+    />
+    <title>COSMOS v2 · 融合版 · 交互式天体物理实验室</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #05070d;
+        color: #e8eefc;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: radial-gradient(900px 520px at 50% 40%, rgba(79, 209, 197, 0.08), transparent 65%), #05070d;
+      }
+      #boot .ring {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 2px solid rgba(79, 209, 197, 0.18);
+        border-top-color: #4fd1c5;
+        animation: spin 0.9s linear infinite;
+      }
+      #boot .t {
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #6f7f9c;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot">
+      <div class="ring"></div>
+      <div class="t">COSMOS · 正在初始化数值宇宙</div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

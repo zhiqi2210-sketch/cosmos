@@ -1,16 +1,19 @@
 {
   "name": "cosmos-lab",
   "private": true,
-  "version": "1.0.0",
-  "description": "COSMOS — Interactive Astrophysics Laboratory",
+  "version": "2.0.0",
+  "description": "COSMOS v2 — 融合版浏览器端 N 体天体物理实验室：自适应步长、Barnes–Hut、四种积分器、碰撞模型与守恒诊断",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc --noEmit && vite build",
+    "build:single": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-single-file.ps1",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "qa": "node scripts/qa.mjs",
+    "qa:edge": "node scripts/qa-edge.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -29,6 +32,7 @@
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "playwright-core": "^1.58.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

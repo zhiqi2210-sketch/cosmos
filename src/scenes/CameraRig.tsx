@@ -17,6 +17,8 @@ export default function CameraRig() {
   const bodiesVersion = useStore((s) => s.bodiesVersion)
   const focusedId = useStore((s) => s.focusedId)
   const fitRequest = useStore((s) => s.fitRequest)
+  const viewMode = useStore((s) => s.viewMode)
+  const savedPerspective = useRef<THREE.Vector3 | null>(null)
 
   const prevFocus = useRef(new THREE.Vector3())
   const hasPrev = useRef(false)
@@ -81,6 +83,23 @@ export default function CameraRig() {
     controls.current.update()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitRequest])
+
+  // 透视 / 俯视切换
+  useEffect(() => {
+    const c = controls.current
+    if (!c) return
+    const dist = Math.max(8, camera.position.distanceTo(c.target))
+    if (viewMode === 'top') {
+      savedPerspective.current = camera.position.clone()
+      camera.position.copy(c.target).add(new THREE.Vector3(0.0001, dist, 0.0001))
+      c.update()
+    } else if (savedPerspective.current) {
+      camera.position.copy(savedPerspective.current)
+      savedPerspective.current = null
+      c.update()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode])
 
   useFrame((_, delta) => {
     const c = controls.current

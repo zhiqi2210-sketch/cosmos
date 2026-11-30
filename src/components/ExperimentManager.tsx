@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FolderOpen, Copy, Download, Trash2, Upload, Save } from 'lucide-react'
+import { FolderOpen, Copy, Download, Trash2, Upload, Save, Plus } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { Modal, Button, Empty } from './ui'
 import { formatDate } from '../utils/format'
@@ -9,6 +9,7 @@ import {
   exportExperiment,
   importExperimentFile,
   refreshExperimentList,
+  saveAsNewExperiment,
   saveCurrentExperiment,
 } from '../storage/experiments'
 import type { ExperimentRecord } from '../types'
@@ -27,6 +28,7 @@ export default function ExperimentManager() {
   const experiments = useStore((s) => s.experiments)
   const applyExperiment = useStore((s) => s.applyExperiment)
   const currentId = useStore((s) => s.currentExperimentId)
+  const pushToast = useStore((s) => s.pushToast)
   const [loading, setLoading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -39,16 +41,12 @@ export default function ExperimentManager() {
 
   if (!open) return null
 
-  const onImport = async (file: File) => {
-    await importExperimentFile(file)
-  }
-
   return (
     <Modal
-      title="实验管理"
-      subtitle="Experiment Library · IndexedDB 本地存储"
+      title="实验库"
+      subtitle={`Experiment Library · IndexedDB 本地存储 · schema v2 · ${experiments.length} 个实验`}
       onClose={() => toggle('managerOpen')}
-      width={720}
+      width={760}
       footer={
         <>
           <input
@@ -56,20 +54,25 @@ export default function ExperimentManager() {
             type="file"
             accept=".json,application/json"
             style={{ display: 'none' }}
-            onChange={(e) => {
+            onChange={async (e) => {
               const f = e.target.files?.[0]
-              if (f) onImport(f)
+              if (f) await importExperimentFile(f)
               e.target.value = ''
             }}
           />
           <Button onClick={() => fileRef.current?.click()}>
             <Upload size={13} /> 导入 JSON
           </Button>
-          <Button onClick={() => saveCurrentExperiment()}>
-            <Save size={13} /> 保存当前
+          <Button
+            onClick={async () => {
+              const name = prompt('新实验名称', `${useStore.getState().experimentName} 副本`)
+              if (name) await saveAsNewExperiment(name.trim())
+            }}
+          >
+            <Plus size={13} /> 另存为新实验
           </Button>
-          <Button variant="primary" onClick={() => toggle('managerOpen')}>
-            关闭
+          <Button variant="primary" onClick={() => saveCurrentExperiment()}>
+            <Save size={13} /> 保存当前（覆盖）
           </Button>
         </>
       }
@@ -88,6 +91,7 @@ export default function ExperimentManager() {
               onLoad={() => {
                 applyExperiment(e)
                 toggle('managerOpen')
+                pushToast('已载入实验', e.name, 'success')
               }}
               onDuplicate={() => duplicateExperiment(e)}
               onExport={() => exportExperiment(e)}
@@ -99,8 +103,9 @@ export default function ExperimentManager() {
         </div>
       )}
       <p style={{ fontSize: 10, color: 'var(--dim)', marginTop: 14, lineHeight: 1.7 }}>
-        实验保存内容包括：天体列表、初始条件、积分算法、时间步长、软化参数、模拟时间与当前状态。
-        导出的 JSON 可在其他设备导入，实现实验复现。
+        实验保存内容包括：天体列表、初始条件、引擎参数（积分器 / Δt / 软化 / 碰撞 / 自适应 / 求解器）、
+        模拟速度、时间序列与能量基线。导出的 JSON 带 schemaVersion 与 exportedAt，可在其他设备导入复现；
+        导入时会逐字段校验天体与参数，非法文件会被拒绝并提示具体原因。
       </p>
     </Modal>
   )
@@ -121,15 +126,25 @@ function ExperimentRow({
   onExport: () => void
   onDelete: () => void
 }) {
+  const dt = record.params?.dt ?? 0
+  const mode = MODE_LABEL[record.mode] ?? record.mode
+  const solver = record.params?.gravityModel === 'barnesHut' ? 'BH' : 'O(N²)'
   return (
     <div className="exp-row" style={active ? { borderColor: 'rgba(62,230,216,0.4)' } : undefined}>
       <div className="exp-row-main">
         <div className="exp-row-name">
           {record.name}
-          {active && <span className="badge accent" style={{ marginLeft: 6 }}>当前</span>}
+          {active && (
+            <span className="badge accent" style={{ marginLeft: 6 }}>
+              当前
+            </span>
+          )}
+          <span className="badge" style={{ marginLeft: 6 }}>
+            v{record.schemaVersion ?? 1}
+          </span>
         </div>
         <div className="exp-row-meta">
-          {MODE_LABEL[record.mode] ?? record.mode} · {record.bodies.length} 个天体 ·{' '}
+          {mode} · {record.bodies.length} 天体 · Δt {dt >= 3600 ? `${(dt / 3600).toFixed(1)}h` : `${dt}s`} · {solver} ·{' '}
           {formatDate(record.updatedAt)}
         </div>
       </div>

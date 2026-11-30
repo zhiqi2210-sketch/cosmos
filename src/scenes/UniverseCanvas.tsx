@@ -12,6 +12,7 @@ import Vectors from './Vectors'
 import CameraRig from './CameraRig'
 import { StarLights } from './SimulationDriver'
 import AccretionDisk from './AccretionDisk'
+import { WorldGrid, BarycenterMarker, ScreenshotBridge } from './WorldOverlays'
 import { useStore } from '../store/useStore'
 import { M_TO_SCENE, schwarzschildRadius } from '../physics/constants'
 import type { Body } from '../types'
@@ -104,6 +105,7 @@ export default function UniverseCanvas() {
         powerPreference: 'high-performance',
         alpha: false,
         stencil: false,
+        preserveDrawingBuffer: true,
       }}
       onCreated={({ gl }) => gl.setClearColor('#04060d', 1)}
       style={{ position: 'absolute', inset: 0 }}
@@ -120,7 +122,10 @@ export default function UniverseCanvas() {
         <Trails />
         <Orbits />
         <Vectors />
+        <WorldGrid />
+        <BarycenterMarker />
         <CameraRig />
+        <ScreenshotBridge />
       </Suspense>
       <Effects />
     </Canvas>
